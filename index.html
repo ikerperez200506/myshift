@@ -1,57 +1,223 @@
 
-function changeTheme(){
- save('theme',$('themeChoice').value);
- updateHome();
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>MyShift</title>
+<style>
+*{box-sizing:border-box}
+body{--a:#49aaff;--b:#081522;--c:#152c43;margin:0;background:var(--b);color:white;font-family:-apple-system,Arial,sans-serif}
+body.T{--a:#ffae42;--b:#24170d;--c:#422c1b}
+body.N{--a:#a49aff;--b:#03050c;--c:#15182e}
+body.L{--a:#5ce09a;--b:#091c16;--c:#18372b}
+main{max-width:600px;margin:auto;padding:24px 16px 110px}
+header{font-size:36px;font-weight:900;margin-bottom:24px}
+header span{color:#ef2635}
+small{color:#b0bfd0;font-size:12px}
+header small{display:block;letter-spacing:2px}
+.card{background:var(--c);padding:18px;border:1px solid #ffffff20;border-radius:20px;margin-bottom:14px}
+.hero{background:linear-gradient(140deg,var(--c),var(--b));position:relative;overflow:hidden}
+.hero svg{position:absolute;right:0;top:0;width:60%;height:100%;opacity:.16}
+.hero div{position:relative}
+h1{font-size:38px;margin:12px 0}
+h2{font-size:20px;margin-top:0}
+h3{margin:8px 0}
+.big{font-size:30px;font-weight:bold}
+.accent{color:var(--a)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.day{padding:10px 0;text-align:center;border-radius:9px;font-size:13px;border:2px solid transparent}
+.day b{display:block;font-size:11px}
+.M.day{background:#21583f;color:#b1f5cd}
+.T.day{background:#72501e;color:#ffe1a3}
+.N.day{background:#373773;color:#c9caff}
+.L.day{background:#394653;color:#e0e6ee}
+.today{border-color:white}
+button,input,textarea,select{font:inherit}
+button{border:0;border-radius:10px;padding:12px;color:white;background:#ffffff19}
+.primary{width:100%;background:var(--a);color:#07121c;font-weight:bold}
+input,textarea,select{width:100%;padding:12px;border:1px solid #ffffff30;border-radius:10px;background:var(--b);color:white;margin:8px 0 15px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#08111d;padding:12px 0 max(15px,env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;font-size:11px}
+nav span{display:block;font-size:24px}
+section{display:none}
+section.active{display:block}
+.bar{height:8px;background:#ffffff20;border-radius:10px;overflow:hidden;margin-top:12px}
+.bar div{height:100%;background:var(--a)}
+.row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+</style>
+</head>
+<body>
+<main>
+<header>My<span>Shift</span><small>KALMAR · CSP VALENCIA</small></header>
+<section id="home" class="active">
+<div class="card hero">
+<svg viewBox="0 0 250 220" fill="none" stroke="white" stroke-width="3">
+<path d="M170 210V20H185V210M135 210L170 20L30 65H245M170 20L245 65M30 65V140M18 140H42V158H18ZM70 210V175H130V210M0 210H250"/>
+</svg>
+<div>
+<small id="date"></small>
+<h1 id="name"></h1>
+<div class="big" id="hours"></div>
+<p class="accent" id="phase"></p>
+<small id="label"></small>
+<div class="big" id="timer"></div>
+<div class="bar"><div id="progress"></div></div>
+</div>
+</div>
+<div class="two">
+<div class="card"><small>Próximo turno</small><h3 id="next"></h3><small id="nextDate"></small></div>
+<div class="card"><small>Descanso</small><h3 id="rest"></h3><small class="accent">4 días libres</small></div>
+</div>
+<div class="card"><h2>Próximos 7 días</h2><div class="grid" id="week"></div></div>
+<div class="card"><h2>Resumen mensual</h2><div id="summary"></div></div>
+</section>
+<section id="calendar">
+<div class="card">
+<div class="row"><button onclick="move(-1)">‹</button><b id="month"></b><button onclick="move(1)">›</button></div>
+<div class="grid" id="days"></div>
+<p><small>M: Mañana · T: Tarde · N: Noche · L: Libre</small></p>
+</div>
+<div class="card" id="detail">Selecciona un día.</div>
+</section>
+<section id="salary">
+<div class="card">
+<h2>Calculadora de nómina</h2>
+<small>Bruto mensual (€)</small><input id="gross" type="number" placeholder="3000">
+<small>IRPF (%)</small><input id="tax" type="number" placeholder="21">
+<small>Otras deducciones (€)</small><input id="ded" type="number">
+<button class="primary" onclick="calc()">Calcular</button>
+<h3 id="result"></h3><small>Estimación orientativa.</small>
+</div>
+<div class="card">
+<h2>Horas extras</h2>
+<input id="extraDate" type="date">
+<input id="extraHours" type="number" placeholder="Horas">
+<input id="rate" type="number" placeholder="Precio bruto por hora">
+<button class="primary" onclick="extra()">Guardar horas extras</button>
+<div id="extras"></div>
+</div>
+</section>
+<section id="work">
+<div class="card">
+<h2>Registro de averías</h2>
+<input id="faultDate" type="date">
+<select id="machine"><option>RTG</option><option>STS</option><option>EC</option><option>RS</option><option>Spreader</option></select>
+<input id="number" placeholder="Número de máquina">
+<textarea id="fault" placeholder="Alarma y síntomas"></textarea>
+<textarea id="repair" placeholder="Pruebas, causa y reparación"></textarea>
+<button class="primary" onclick="faultSave()">Guardar avería</button>
+</div>
+<div class="card"><h2>Historial</h2><div id="faults"></div></div>
+</section>
+<section id="more">
+<div class="card">
+<h2>Ambientación</h2>
+<select id="theme" onchange="save('theme',this.value);update()">
+<option value="auto">Automática</option>
+<option value="M">Mañana</option>
+<option value="T">Tarde</option>
+<option value="N">Noche</option>
+<option value="L">Descanso</option>
+</select>
+</div>
+<div class="card"><h2>Rotación</h2><p>2M · 2T · 2N · 4L</p><small>Fecha de una primera tarde</small><input id="anchor" type="date"><button class="primary" onclick="if($('anchor').value){save('anchor',$('anchor').value);update();calendar()}">Guardar</button></div>
+<div class="card"><h2>MyShift 1.0</h2><small>Aplicación personal no oficial de Kalmar. Datos guardados localmente.</small></div>
+</section>
+</main>
+<nav>
+<button onclick="show('home')"><span>⌂</span>Inicio</button>
+<button onclick="show('calendar')"><span>▦</span>Turnos</button>
+<button onclick="show('salary')"><span>€</span>Nómina</button>
+<button onclick="show('work')"><span>⚒</span>Trabajo</button>
+<button onclick="show('more')"><span>•••</span>Más</button>
+</nav>
+<script>
+const $=x=>document.getElementById(x);
+const C=['M','M','T','T','N','N','L','L','L','L'];
+const N={M:'☀️ Mañana',T:'🌤️ Tarde',N:'🌙 Noche',L:'🛏️ Descanso'};
+const H={M:'06:00 – 14:00',T:'14:00 – 22:00',N:'22:00 – 06:00',L:'Día libre'};
+function load(k,d){try{return JSON.parse(localStorage.getItem('ms_'+k))??d}catch{return d}}
+function save(k,v){localStorage.setItem('ms_'+k,JSON.stringify(v))}
+function add(d,n){let x=new Date(d);x.setDate(x.getDate()+n);return x}
+function serial(d){return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000}
+function idx(d){let a=new Date(load('anchor','2026-12-22')+'T00:00:00');return ((serial(d)-serial(a)+2)%10+10)%10}
+function shift(d){return C[idx(d)]}
+function fmt(d){return d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function put(id,v){$(id).textContent=v}
+function times(d){
+let s=shift(d);if(s==='L')return null;
+let a=new Date(d);a.setHours({M:6,T:14,N:22}[s],0,0,0);
+let b=new Date(a);b.setHours(b.getHours()+8);
+return {a,b}
 }
-function saveAnchor(){
- const date=$('anchorDate').value;
- if(!date)return alert('Selecciona una fecha.');
- save('anchor',date);
- updateHome();
- renderCalendar();
- alert('Rotación actualizada.');
+function update(){
+let now=new Date(),d=now,p=add(now,-1);
+if(shift(p)==='N'&&now<times(p).b)d=p;
+let i=idx(d),s=shift(d),t=times(d);
+let theme=load('theme','auto');
+document.body.className=theme==='auto'?s:theme;
+put('date',now.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}));
+put('name',N[s]);put('hours',H[s]);
+put('phase',s==='L'?'Descanso '+(i-5)+' de 4':'Día '+(i+1)+' de 10');
+let next,nt;
+for(let j=0;j<12;j++){let x=add(now,j),y=times(x);if(y&&y.a>now){next=x;nt=y;break}}
+let target=nt.a,progress=0,label='Próximo turno en';
+if(t&&now>=t.a&&now<t.b){target=t.b;label='Fin de jornada en';progress=(now-t.a)/(t.b-t.a)*100}
+else if(t&&now>=t.b){progress=100;label='Jornada finalizada · Próximo turno en'}
+let sec=Math.max(0,Math.floor((target-now)/1000));
+put('timer',[Math.floor(sec/3600),Math.floor(sec%3600/60),sec%60].map(x=>String(x).padStart(2,'0')).join(':'));
+put('label',label);$('progress').style.width=progress+'%';
+put('next',N[shift(next)]);put('nextDate',fmt(next)+' · '+H[shift(next)]);
+let r=add(d,6-i);put('rest',fmt(r)+' – '+fmt(add(r,3)));
+$('week').innerHTML=Array.from({length:7},(_,j)=>{let x=add(now,j),s=shift(x);return '<div class="day '+s+'">'+x.getDate()+'<b>'+s+'</b></div>'}).join('');
+let work=0,free=0;
+for(let j=1;j<=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();j++){shift(new Date(now.getFullYear(),now.getMonth(),j))==='L'?free++:work++}
+put('summary',work*8+' horas previstas · '+free+' días libres');
 }
-function exportData(){
- const data={};
- ['anchor','theme','extras','faults','salary'].forEach(k=>{
-  data[k]=load(k,null);
- });
- const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
- const url=URL.createObjectURL(blob);
- const a=document.createElement('a');
- a.href=url;
- a.download='MyShift-backup.json';
- a.click();
- setTimeout(()=>URL.revokeObjectURL(url),1000);
+let view=new Date();view.setDate(1);
+function calendar(){
+let y=view.getFullYear(),m=view.getMonth();
+put('month',view.toLocaleDateString('es-ES',{month:'long',year:'numeric'}));
+let g=$('days');g.replaceChildren();
+for(let w of ['Lu','Ma','Mi','Ju','Vi','Sá','Do']){let e=document.createElement('small');e.textContent=w;g.append(e)}
+for(let j=0;j<(view.getDay()+6)%7;j++)g.append(document.createElement('div'));
+for(let j=1;j<=new Date(y,m+1,0).getDate();j++){
+let d=new Date(y,m,j),s=shift(d),b=document.createElement('button');
+b.className='day '+s+(iso(d)===iso(new Date())?' today':'');
+b.innerHTML=j+'<b>'+s+'</b>';
+b.onclick=()=>put('detail',fmt(d)+' · '+N[s]+' · '+H[s]);
+g.append(b)
+}}
+function move(n){view.setMonth(view.getMonth()+n);calendar()}
+function show(id){document.querySelectorAll('section').forEach(e=>e.classList.toggle('active',e.id===id));window.scrollTo(0,0);calendar()}
+function calc(){
+let g=Number($('gross').value),t=Number($('tax').value),d=Number($('ded').value);
+if(g<0||t<0||t>100||d<0)return alert('Revisa los importes');
+put('result','Neto estimado: '+(g*(1-t/100)-d).toFixed(2)+' €')
 }
-async function importData(event){
- try{
-  const file=event.target.files[0];
-  if(!file)return;
-  const data=JSON.parse(await file.text());
-  if(!data||typeof data!=='object')throw Error();
-  if(!confirm('¿Restaurar la copia y sustituir los datos actuales?'))return;
-  ['anchor','theme','extras','faults','salary'].forEach(k=>{
-   if(data[k]!=null)save(k,data[k]);
-  });
-  location.reload();
- }catch{
-  alert('Copia de seguridad no válida.');
- }
+function extra(){
+let h=Number($('extraHours').value),r=Number($('rate').value),d=$('extraDate').value;
+if(!d||h<=0||r<0||!$('rate').value)return alert('Completa los datos');
+let a=load('extras',[]);a.push(d+' · '+h+' h · '+(h*r).toFixed(2)+' €');save('extras',a);render()
 }
-$('anchorDate').value=load('anchor','2026-12-22');
-$('themeChoice').value=load('theme','auto');
+function faultSave(){
+if(!$('fault').value.trim())return alert('Introduce los síntomas');
+let a=load('faults',[]);a.unshift($('faultDate').value+' · '+$('machine').value+' '+$('number').value+' · '+$('fault').value+' · '+$('repair').value);save('faults',a);render()
+}
+function render(){
+for(let k of ['extras','faults']){
+let box=$(k),a=load(k,[]);box.replaceChildren();
+a.forEach((v,i)=>{let p=document.createElement('p');p.textContent=v+' ';let b=document.createElement('button');b.textContent='Borrar';b.onclick=()=>{if(confirm('¿Eliminar registro?')){a.splice(i,1);save(k,a);render()}};p.append(b);box.append(p)})
+}}
+$('anchor').value=load('anchor','2026-12-22');
+$('theme').value=load('theme','auto');
 $('extraDate').value=iso(new Date());
 $('faultDate').value=iso(new Date());
-const salary=load('salary',{});
-$('baseSalary').value=salary.base??'';
-$('tax').value=salary.tax??'';
-$('deductions').value=salary.deductions??'';
-updateHome();
-renderCalendar();
-renderExtras();
-renderFaults();
-setInterval(updateHome,1000);
+update();calendar();render();setInterval(update,1000);
 </script>
 </body>
 </html>
