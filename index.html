@@ -1,0 +1,57 @@
+
+function changeTheme(){
+ save('theme',$('themeChoice').value);
+ updateHome();
+}
+function saveAnchor(){
+ const date=$('anchorDate').value;
+ if(!date)return alert('Selecciona una fecha.');
+ save('anchor',date);
+ updateHome();
+ renderCalendar();
+ alert('Rotación actualizada.');
+}
+function exportData(){
+ const data={};
+ ['anchor','theme','extras','faults','salary'].forEach(k=>{
+  data[k]=load(k,null);
+ });
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;
+ a.download='MyShift-backup.json';
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function importData(event){
+ try{
+  const file=event.target.files[0];
+  if(!file)return;
+  const data=JSON.parse(await file.text());
+  if(!data||typeof data!=='object')throw Error();
+  if(!confirm('¿Restaurar la copia y sustituir los datos actuales?'))return;
+  ['anchor','theme','extras','faults','salary'].forEach(k=>{
+   if(data[k]!=null)save(k,data[k]);
+  });
+  location.reload();
+ }catch{
+  alert('Copia de seguridad no válida.');
+ }
+}
+$('anchorDate').value=load('anchor','2026-12-22');
+$('themeChoice').value=load('theme','auto');
+$('extraDate').value=iso(new Date());
+$('faultDate').value=iso(new Date());
+const salary=load('salary',{});
+$('baseSalary').value=salary.base??'';
+$('tax').value=salary.tax??'';
+$('deductions').value=salary.deductions??'';
+updateHome();
+renderCalendar();
+renderExtras();
+renderFaults();
+setInterval(updateHome,1000);
+</script>
+</body>
+</html>
